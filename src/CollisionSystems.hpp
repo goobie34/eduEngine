@@ -43,8 +43,11 @@ public:
     }
 };
 class CollisionSystem {
+private:
+    inline static int sphereTestCount;
 public:
     static void Update(float time, entt::registry& registry) {
+        CollisionSystem::sphereTestCount = 0;
         std::vector<std::pair<SphereColliderComponent, entt::entity>> entitySphereColliders;
         auto view = registry.view<SphereColliderComponent, AABBColliderComponent, TransformComponent>();
 
@@ -79,10 +82,10 @@ public:
 
                 if(TestSphereSphere(sphereLooseA, sphereLooseB)) {
                     //LOOSE COLLISION
-                    if(sourceA && sourceB) {
-                        sourceA->AddEvent(Event(0, time, "LOOSE COLLISION A", 0, 0.0f, entityB));
-                        sourceB->AddEvent(Event(0, time, "LOOSE COLLISION B", 0, 0.0f, entityA));
-                    }
+                    // if(sourceA && sourceB) {
+                    //     sourceA->AddEvent(Event(0, time, "LOOSE COLLISION A", 0, 0.0f, entityB));
+                    //     sourceB->AddEvent(Event(0, time, "LOOSE COLLISION B", 0, 0.0f, entityA));
+                    // }
                 
                     //NARROW PHASE: step 2 (tight)
                     auto& aabbTightB = view.get<AABBColliderComponent>(entityB);
@@ -140,6 +143,8 @@ public:
     }
 
     static SimpleCollision* TestSphereSphere(SphereColliderComponent a, SphereColliderComponent b) {    
+        CollisionSystem::sphereTestCount += 1;
+        
         glm::vec3 centerToCenter = a.pos - b.pos;
         float distanceSquared = glm::dot(centerToCenter, centerToCenter);
 

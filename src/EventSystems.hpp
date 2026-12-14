@@ -75,16 +75,18 @@ public:
             assert(eventQueue.delay > 0 && "eventQueue.delay is 0 or less");
             eventQueue.time_since_broadcast += dt;
             if (eventQueue.time_since_broadcast >= eventQueue.delay) {
-                BroadcastAll(entity, eventQueue, registry);
+                for(int i = 0; i < eventQueue.num_of_events_to_handle; i++) {
+                    BroadcastOne(entity, eventQueue, registry);
+                }
                 eventQueue.time_since_broadcast = 0.0f;
             }
         }
     }
 
-    static void BroadcastAll(entt::entity entity, EventQueueComponent& eventQueue, entt::registry& registry) {
+    static void BroadcastOne(entt::entity entity, EventQueueComponent& eventQueue, entt::registry& registry) {
         if (auto sourceComponent = registry.try_get<SourceComponent>(entity)) {
-            for(auto event : eventQueue.queue) {
-                sourceComponent->AddEvent(event);
+            if (!eventQueue.queue.empty()) {
+                sourceComponent->AddEvent(eventQueue.DequeueEvent());
             }
         }
     }

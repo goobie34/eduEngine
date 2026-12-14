@@ -57,6 +57,7 @@ private:
     entt::entity m_cameraEntity;
     entt::entity m_lightEntity;
     entt::entity m_guiEntity;
+    entt::entity m_centralEventBusEntity;
 
     // Game meshes
     std::shared_ptr<eeng::RenderableMesh> m_environmentMesh, m_npcMesh, m_characterMesh, m_itemMesh;

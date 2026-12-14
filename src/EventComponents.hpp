@@ -33,8 +33,15 @@ struct SourceComponent {
 
 struct EventQueueComponent {
     std::uint8_t capacity = 255;
-    float delay = 100;
-    float time_since_broadcast;
-    std::vector<Event> queue;
-    void EnqueueEvent(Event event) { if (queue.size() < capacity) queue.push_back(event);}
+    float delay = 0.01;
+    float time_since_broadcast = 0;
+    int num_of_events_to_handle = 50;
+    // std::vector<Event> queue;
+    std::queue<Event> queue;
+    void EnqueueEvent(Event event) { if (queue.size() < capacity) queue.push(event);}
+    Event DequeueEvent() {
+        Event evt = queue.front();
+        queue.pop();
+        return evt;
+    }
 };

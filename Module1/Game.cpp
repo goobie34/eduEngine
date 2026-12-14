@@ -36,7 +36,7 @@ bool Game::init()
     m_characterMesh->load("assets/Chad/Idle.fbx",    true);    //1
     m_characterMesh->load("assets/Chad/Walking.fbx", true);    //2
     m_characterMesh->load("assets/Chad/Running.fbx", true);    //3
-    m_characterMesh->load("assets/Chad/Silly Dancing.fbx", true);    //4
+    m_characterMesh->load("assets/Chad/Silly Dancing.fbx", true); //4
     m_characterMesh->removeTranslationKeys("mixamorig:Hips");     //remove root motion
 
     int numOfStars = 6;
@@ -55,6 +55,8 @@ bool Game::init()
     m_npcProximityTriggerEntity = m_entity_registry->create();
     m_lightEntity = m_entity_registry->create();
     m_guiEntity = m_entity_registry->create();
+    m_centralEventBusEntity = m_entity_registry->create();
+
 
     m_entity_registry->emplace<InfoComponent>(m_playerEntity, "player");
     m_entity_registry->emplace<InfoComponent>(m_cameraEntity, "camera");
@@ -63,6 +65,7 @@ bool Game::init()
     m_entity_registry->emplace<InfoComponent>(m_npcProximityTriggerEntity, "npc proximity trigger");
     m_entity_registry->emplace<InfoComponent>(m_lightEntity, "light");
     m_entity_registry->emplace<InfoComponent>(m_guiEntity, "gui entity");
+    m_entity_registry->emplace<InfoComponent>(m_centralEventBusEntity, "event bus entity");
 
     //set up player input map
     using Key = InputManager::Key;
@@ -221,6 +224,7 @@ bool Game::init()
             eeng::Log(e.message.c_str());
         }); //lambda called when this entity is notified, prints every event message to GUI log
 
+    
     //--- COLLECTIBLE ITEMS ---
     for(int i = 0; i < m_itemMeshes.size(); i++) {
         entt::entity itemEntity = m_entity_registry->create();
@@ -250,12 +254,33 @@ bool Game::init()
         m_entity_registry->emplace<StarComponent>(itemEntity, 1.5f);
     }
 
-    //Make gui listen to all entities
+    //EVENT BUS
+    m_entity_registry->emplace<EventQueueComponent>(m_centralEventBusEntity);
+    m_entity_registry->emplace<ObserverComponent>(m_centralEventBusEntity, [this] (Event e) {
+            if (auto eventQueue = m_entity_registry->try_get<EventQueueComponent>(m_centralEventBusEntity))
+            {
+                eventQueue->EnqueueEvent(e);
+            }      
+        }); //lambda called when this entity is notified, adds to queue
+
+    //Make central bus listen to all entities
     auto source_view = m_entity_registry->view<SourceComponent>();
     for(auto entity : source_view) {
         auto& source = source_view.get<SourceComponent>(entity);
-        source.AddObserver(m_guiEntity);
+        source.AddObserver(m_centralEventBusEntity);
     }
+
+    m_entity_registry->emplace<SourceComponent>(m_centralEventBusEntity); //add source here to avoid feedback loop of it subscribing to itself
+
+    if (auto eventBusQueue = m_entity_registry->try_get<EventQueueComponent>(m_centralEventBusEntity))
+    {
+        if (auto eventBusSource = m_entity_registry->try_get<SourceComponent>(m_centralEventBusEntity))
+        {
+            eventBusSource->AddObserver(m_guiEntity);
+        }  
+    }  
+    
+
 
     auto star_view = m_entity_registry->view<StarComponent, SourceComponent>();
     for(auto entity : star_view) {
@@ -273,6 +298,7 @@ void Game::update(
 {
     //Events
     ObserverSystem::Update(*m_entity_registry);
+    EventQueueSystem::Update(deltaTime, *m_entity_registry);
 
     //core
     MovementSystem::Update(deltaTime, *m_entity_registry);
